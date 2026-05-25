@@ -1,0 +1,58 @@
+---
+layout: default
+---
+
+<article class="post">
+  <header class="post-header">
+    <h1 class="post-title">{{ page.title }}</h1>
+    <div class="post-meta">
+      <span class="post-date">
+        <i class="icon-calendar"></i>
+        {{ page.date | date: "%Y年%m月%d日" }}
+      </span>
+      {% if page.author %}
+      <span class="post-author">
+        <i class="icon-user"></i>
+        {{ page.author }}
+      </span>
+      {% endif %}
+      {% if page.categories %}
+      <span class="post-categories">
+        <i class="icon-folder"></i>
+        {% for cat in page.categories %}
+          <a href="{{ '/categories/' | relative_url }}#{{ cat | slugify }}">{{ cat }}</a>
+          {% unless forloop.last %}, {% endunless %}
+        {% endfor %}
+      </span>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="post-content">
+    {{ content }}
+  </div>
+
+  <footer class="post-footer">
+    {% if page.tags %}
+    <div class="post-tags">
+      {% for tag in page.tags %}
+        <a href="{{ '/tags/' | relative_url }}#{{ tag }}" class="tag">#{{ tag }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    
+    <!-- 上一篇/下一篇导航 -->
+    <nav class="post-nav">
+      {% if page.previous %}
+        <a class="prev" href="{{ page.previous.url | relative_url }}">
+          ← {{ page.previous.title }}
+        </a>
+      {% endif %}
+      {% if page.next %}
+        <a class="next" href="{{ page.next.url | relative_url }}">
+          {{ page.next.title }} →
+        </a>
+      {% endif %}
+    </nav>
+  </footer>
+</article>

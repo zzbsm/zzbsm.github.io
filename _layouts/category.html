@@ -1,0 +1,52 @@
+---
+layout: default
+---
+
+<script>
+  // 获取URL中的分类名称
+  document.addEventListener('DOMContentLoaded', function() {
+    var path = window.location.pathname;
+    var categoryName = path.split('/').filter(function(item) { return item; }).pop();
+    var decodedName = decodeURIComponent(categoryName).replace(/-/g, ' ');
+    
+    // 更新页面标题
+    document.querySelector('.category-title').textContent = decodedName;
+    
+    // 过滤显示该分类的文章
+    var allPosts = document.querySelectorAll('.post-item');
+    var count = 0;
+    
+    allPosts.forEach(function(post) {
+      var postCategories = post.getAttribute('data-categories');
+      if (postCategories && postCategories.includes(decodedName)) {
+        post.style.display = 'list-item';
+        count++;
+      } else {
+        post.style.display = 'none';
+      }
+    });
+    
+    // 更新文章计数
+    document.querySelector('.category-count').textContent = count;
+    
+    if (count === 0) {
+      document.querySelector('.no-posts').style.display = 'block';
+    }
+  });
+</script>
+
+<h1 class="category-title"></h1>
+<p class="category-description">共 <span class="category-count">0</span> 篇文章</p>
+
+<p class="no-posts" style="display: none;">该分类暂无文章</p>
+
+<ul class="post-list category-posts">
+  {% for post in site.posts %}
+    <li class="post-item" data-categories="{{ post.categories | join: ', ' }}">
+      <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+      <time>{{ post.date | date: "%Y-%m-%d" }}</time>
+    </li>
+  {% endfor %}
+</ul>
+
+<p><a href="{{ '/categories/' | relative_url }}">返回分类列表</a></p>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    {% if page.title %}
+      {{ page.title }} - {{ site.title }}
+    {% else %}
+      {{ site.title }}
+    {% endif %}
+  </title>
+  
+  <!-- SEO 优化 -->
+  {% seo %}
+  
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="{{ '/assets/css/custom.css' | relative_url }}">
+  
+  <!-- MathJax支持LaTeX公式渲染 -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        ignoreHtmlClass: 'tex2jax_ignore'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="main-nav">
+      <a href="{{ '/' | relative_url }}" class="logo">{{ site.title }}</a>
+      <ul class="nav-links">
+        <li><a href="{{ '/' | relative_url }}">首页</a></li>
+        <li><a href="{{ '/categories/' | relative_url }}">分类</a></li>
+        <li><a href="{{ '/tags/' | relative_url }}">标签</a></li>
+        <li><a href="{{ '/about/' | relative_url }}">关于</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="page-content">
+    {{ content }}  <!-- 子模板内容注入点 -->
+  </main>
+
+  <!-- 全局背景音乐播放器 -->
+  {% assign audio_files = site.static_files | where_exp: "item", "item.path contains '/assets/audio/'" %}
+  {% if audio_files.size > 0 %}
+  <div class="audio-player" id="audioPlayer">
+    <div class="audio-info">
+      <span class="audio-title" id="audioTitle">正在加载...</span>
+      <span class="audio-artist" id="audioArtist"></span>
+    </div>
+    <div class="audio-controls">
+      <button class="audio-btn" id="prevBtn" title="上一首">⏮</button>
+      <button class="audio-btn play-btn" id="playBtn" title="播放/暂停">▶</button>
+      <button class="audio-btn" id="nextBtn" title="下一首">⏭</button>
+      <span class="audio-time" id="audioTime">0:00 / 0:00</span>
+    </div>
+    <div class="audio-progress" id="audioProgress">
+      <div class="audio-progress-bar" id="audioProgressBar"></div>
+    </div>
+    <div class="audio-volume">
+      <span class="volume-icon" id="volumeIcon">🔊</span>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="50">
+    </div>
+  </div>
+  
+  <script>
+    // 获取所有音频文件
+    var audioFiles = [
+      {% for file in audio_files %}
+        {
+          path: '{{ file.path }}',
+          name: '{{ file.name | replace: '.mp3', '' | replace: '.ogg', '' | replace: '.wav', '' }}'
+        }{% unless forloop.last %},{% endunless %}
+      {% endfor %}
+    ];
+    
+    // 解析文件名获取作者和曲名
+    function parseFileName(fullName) {
+      var parts = fullName.split(' - ');
+      if (parts.length >= 2) {
+        return {
+          artist: parts[0].trim(),
+          title: parts.slice(1).join(' - ').trim()
+        };
+      }
+      return { artist: '未知作者', title: fullName };
+    }
+    
+    // 播放器状态
+    var currentIndex = Math.floor(Math.random() * audioFiles.length);
+    var audio = new Audio();
+    var isPlaying = false;
+    
+    // 初始化播放器
+    function initPlayer() {
+      loadTrack(currentIndex);
+      
+      audio.addEventListener('timeupdate', updateProgress);
+      audio.addEventListener('loadedmetadata', updateDuration);
+      audio.addEventListener('ended', playNext);
+      audio.addEventListener('play', function() { isPlaying = true; updatePlayBtn(); });
+      audio.addEventListener('pause', function() { isPlaying = false; updatePlayBtn(); });
+      
+      // 设置音量
+      audio.volume = 0.5;
+      var volumeSlider = document.getElementById('volumeSlider');
+      volumeSlider.value = 50;
+      volumeSlider.style.setProperty('--vol-percent', '50%');
+    }
+    
+    // 加载曲目
+    function loadTrack(index) {
+      var track = audioFiles[index];
+      var parsed = parseFileName(track.name);
+      
+      audio.src = track.path;
+      document.getElementById('audioTitle').textContent = parsed.title;
+      document.getElementById('audioArtist').textContent = parsed.artist;
+      
+      if (isPlaying) {
+        audio.play();
+      }
+    }
+    
+    // 播放/暂停
+    function togglePlay() {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        audio.play();
+      }
+    }
+    
+    // 上一首
+    function playPrev() {
+      currentIndex = (currentIndex - 1 + audioFiles.length) % audioFiles.length;
+      loadTrack(currentIndex);
+      if (isPlaying) audio.play();
+    }
+    
+    // 下一首
+    function playNext() {
+      currentIndex = (currentIndex + 1) % audioFiles.length;
+      loadTrack(currentIndex);
+      if (isPlaying) audio.play();
+    }
+    
+    // 随机播放
+    function playShuffle() {
+      var newIndex;
+      do {
+        newIndex = Math.floor(Math.random() * audioFiles.length);
+      } while (newIndex === currentIndex && audioFiles.length > 1);
+      currentIndex = newIndex;
+      loadTrack(currentIndex);
+      if (isPlaying) audio.play();
+    }
+    
+    // 更新播放按钮状态
+    function updatePlayBtn() {
+      document.getElementById('playBtn').textContent = isPlaying ? '⏸' : '▶';
+    }
+    
+    // 更新进度条
+    function updateProgress() {
+      var percent = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('audioProgressBar').style.width = percent + '%';
+      document.getElementById('audioTime').textContent = 
+        formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+    }
+    
+    // 更新时长显示
+    function updateDuration() {
+      document.getElementById('audioTime').textContent = 
+        formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+    }
+    
+    // 格式化时间
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return '0:00';
+      var mins = Math.floor(seconds / 60);
+      var secs = Math.floor(seconds % 60);
+      return mins + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+    
+    // 跳转到指定位置
+    function seekTo(e) {
+      var percent = e.offsetX / this.offsetWidth;
+      audio.currentTime = percent * audio.duration;
+    }
+    
+    // 静音切换
+    function toggleMute() {
+      audio.muted = !audio.muted;
+      document.getElementById('volumeIcon').textContent = audio.muted ? '🔇' : '🔊';
+    }
+    
+    // 初始化事件监听
+    document.addEventListener('DOMContentLoaded', function() {
+      initPlayer();
+      
+      document.getElementById('playBtn').addEventListener('click', togglePlay);
+      document.getElementById('prevBtn').addEventListener('click', playPrev);
+      document.getElementById('nextBtn').addEventListener('click', playNext);
+      document.getElementById('audioProgress').addEventListener('click', seekTo);
+      document.getElementById('volumeIcon').addEventListener('click', toggleMute);
+      document.getElementById('volumeSlider').addEventListener('input', function() {
+        audio.volume = this.value / 100;
+        this.style.setProperty('--vol-percent', this.value + '%');
+      });
+      
+      // 自动播放第一首
+      audio.play().then(function() {
+        isPlaying = true;
+        updatePlayBtn();
+      }).catch(function() {
+        // 自动播放被阻止
+      });
+    });
+  </script>
+  {% endif %}
+
+  <footer class="site-footer">
+    <p>© {{ site.time | date: "%Y" }} {{ site.title }} | 
+       使用 Jekyll & GitHub Pages 构建</p>
+  </footer>
+</body>
+</html>
